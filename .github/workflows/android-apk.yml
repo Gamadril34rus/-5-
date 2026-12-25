@@ -14,13 +14,42 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install web dependencies
+        working-directory: source-web
+        run: npm install --no-audit --no-fund
+      - name: Run Android-focused tests
+        working-directory: source-web
+        run: npm run test:android
+      - name: Build web assets
+        working-directory: source-web
+        run: npm run build:android
+      - name: Fix Java lambda capture
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/java/ru/shiftdva/app/AlarmActivity.java")
+          s = p.read_text(encoding="utf-8")
+          old = 'String label=getIntent().getStringExtra("label");if(label==null)label="Пора на смену";String alarmKey=getIntent().getStringExtra("key");'
+          new = 'String incomingLabel=getIntent().getStringExtra("label");final String label=incomingLabel==null?"Пора на смену":incomingLabel;String alarmKey=getIntent().getStringExtra("key");'
+          if old in s:
+              p.write_text(s.replace(old, new, 1), encoding="utf-8")
+          PY
       - name: Build debug APK
-        run: cd android && gradle --no-daemon assembleDebug
+        run: gradle --no-daemon -p android clean assembleDebug
+      - name: Verify APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          test "$(stat -c%s "$APK")" -gt 1000000
+          unzip -l "$APK" | grep -q 'assets/public/index.html'
       - uses: actions/upload-artifact@v4
         with:
-          name: Budi5ka-APK
+          name: Budi5ka-full-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
