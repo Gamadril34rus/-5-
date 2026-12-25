@@ -16,6 +16,8 @@ final class ShiftPrefs {
     static boolean sound(Context c) { return p(c).getBoolean("sound", true); }
     static boolean vibrate(Context c) { return p(c).getBoolean("vibrate", true); }
     static int snooze(Context c) { return p(c).getInt("snooze", 5); }
+    static String ringtoneUri(Context c) { return p(c).getString("ringtone_uri", null); }
+    static void setRingtoneUri(Context c, String uri) { p(c).edit().putString("ringtone_uri", uri).apply(); }
     static JSONArray alarms(Context c) {
         try { return new JSONArray(p(c).getString("alarms", "")); } catch (Exception e) {
             JSONArray a = new JSONArray();
