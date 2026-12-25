@@ -567,15 +567,17 @@ export function ShiftApp() {
               ))}
             </div>
           </div>
-          {(window as Window & { Budi5ka?: { getPlatform?: () => string; chooseRingtone?: () => void; requestDndAccess?: () => void } }).Budi5ka?.getPlatform?.() === "android" ? (
+          {(window as Window & { Budi5ka?: { getPlatform?: () => string; chooseRingtone?: () => void; requestDndAccess?: () => void; hasDndAccess?: () => boolean } }).Budi5ka?.getPlatform?.() === "android" ? (
             <>
               <button type="button" onClick={() => (window as Window & { Budi5ka?: { chooseRingtone?: () => void } }).Budi5ka?.chooseRingtone?.()} className="flex min-h-14 w-full items-center justify-between gap-3 border-b border-line px-4 text-left touch-manipulation">
                 <span><span className="block text-base font-semibold">Мелодия будильника</span><span className="block text-sm text-muted">{ringtoneName} · выбрать аудиофайл</span></span>
                 <Bell className="size-5 shrink-0 text-brass" />
               </button>
-              <button type="button" onClick={() => (window as Window & { Budi5ka?: { requestDndAccess?: () => void } }).Budi5ka?.requestDndAccess?.()} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm text-muted touch-manipulation">
-                Разрешение на звук в режиме «Не беспокоить»
-              </button>
+              {!(window as Window & { Budi5ka?: { hasDndAccess?: () => boolean } }).Budi5ka?.hasDndAccess?.() ? (
+                <button type="button" onClick={() => (window as Window & { Budi5ka?: { requestDndAccess?: () => void } }).Budi5ka?.requestDndAccess?.()} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm text-muted touch-manipulation">
+                  Разрешить звук в режиме «Не беспокоить»
+                </button>
+              ) : null}
             </>
           ) : perm === "default" || perm === "unknown" ? (
             <button type="button" onClick={() => void askNotify().then(setPerm)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-base font-semibold touch-manipulation"><Bell className="size-5 text-brass" />Разрешить уведомления</button>
