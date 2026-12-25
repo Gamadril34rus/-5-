@@ -3,8 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'Budi5ka-Full-Project-1.2.1.zip'
-      - '.github/workflows/import-full-project.yml'
+      - '**'
 jobs:
   import-and-build:
     runs-on: ubuntu-latest
