@@ -60,9 +60,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new NativeBridge(this), "Budi5ka");
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/assets/public/index.html");
-        requestNotificationPermission();
-        // Exact-alarm access is requested from the visible in-app settings row.
-        // Avoid launching two permission screens at once on the first run.
+        advanceFirstRunSetup();
         AlarmScheduler.scheduleAll(this);
     }
 
