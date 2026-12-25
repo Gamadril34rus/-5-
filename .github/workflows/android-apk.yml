@@ -40,6 +40,10 @@ jobs:
           if old in s:
               p.write_text(s.replace(old, new, 1), encoding="utf-8")
           PY
+      - name: Prepare enlarged transparent launcher icon
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 scripts/prepare_launcher_icon.py
       - name: Build debug APK
         run: gradle --no-daemon -p android clean assembleDebug
       - name: Verify APK
