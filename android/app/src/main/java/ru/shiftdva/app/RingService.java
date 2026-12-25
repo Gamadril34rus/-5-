@@ -11,7 +11,7 @@ import android.graphics.Color;
 import android.content.pm.ServiceInfo;
 
 public class RingService extends Service {
-    static final String CHANNEL="shift_alarm";
+    static final String CHANNEL="shift_alarm_silent";
     private Ringtone ringtone;
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
@@ -31,7 +31,7 @@ public class RingService extends Service {
       wakeLock=null;
     }
     private void createChannel(){
-      if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel(CHANNEL,"Будильник",NotificationManager.IMPORTANCE_HIGH);ch.setDescription("Сигнал будильника смены");ch.enableVibration(false);ch.setSound(null, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);ch.setBypassDnd(nm!=null && nm.isNotificationPolicyAccessGranted());((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);}
+      if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel(CHANNEL,"Будильник",NotificationManager.IMPORTANCE_LOW);ch.setDescription("Тихое служебное уведомление активного будильника");ch.enableVibration(false);ch.setSound(null, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);ch.setBypassDnd(nm!=null && nm.isNotificationPolicyAccessGranted());((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);}
     }
     private void stopSignal(){
       if(ringtone!=null){try{ringtone.stop();}catch(Exception ignored){} ringtone=null;}
