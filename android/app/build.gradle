@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'ru.shiftdva.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ru.shiftdva.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 4
+        versionName '1.2.1'
+    }
+}
+
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
