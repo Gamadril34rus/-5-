@@ -25,6 +25,8 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private WebView web;
     private static final int REQ_NOTIFICATIONS = 51;
+    private static final int REQ_RINGTONE = 52;
+    private boolean setupLaunching = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,9 +66,49 @@ public class MainActivity extends Activity {
         AlarmScheduler.scheduleAll(this);
     }
 
-    private void requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
+    private void advanceFirstRunSetup() {
+        if (setupLaunching) return;
+        android.content.SharedPreferences p=getSharedPreferences("first_run_setup",MODE_PRIVATE);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !p.getBoolean("notifications_asked",false)) {
+            p.edit().putBoolean("notifications_asked",true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQ_NOTIFICATIONS); return;
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);
+            if(am!=null && !am.canScheduleExactAlarms() && !p.getBoolean("exact_asked",false)) {
+                p.edit().putBoolean("exact_asked",true).apply(); setupLaunching=true;
+                try { startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName()))); }
+                catch(Exception e){setupLaunching=false;} return;
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            if(nm!=null && !nm.canUseFullScreenIntent() && !p.getBoolean("fullscreen_asked",false)) {
+                p.edit().putBoolean("fullscreen_asked",true).apply(); setupLaunching=true;
+                try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:"+getPackageName()))); }
+                catch(Exception e){setupLaunching=false;} return;
+            }
+        }
+        NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if(nm!=null && !nm.isNotificationPolicyAccessGranted() && !p.getBoolean("dnd_asked",false)) {
+            p.edit().putBoolean("dnd_asked",true).apply(); setupLaunching=true;
+            try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
+            catch(Exception e){setupLaunching=false;} return;
+        }
+        p.edit().putBoolean("complete",true).apply();
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQ_RINGTONE && resultCode==RESULT_OK && data!=null && data.getData()!=null) {
+            Uri uri=data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                ShiftPrefs.setRingtoneUri(this,uri.toString());
+                if(web!=null) web.evaluateJavascript("window.dispatchEvent(new CustomEvent('budi5ka-ringtone-selected'))",null);
+                Toast.makeText(this,"Мелодия сохранена",Toast.LENGTH_SHORT).show();
+            } catch(Exception e){Toast.makeText(this,"Не удалось сохранить доступ к файлу",Toast.LENGTH_LONG).show();}
+        }
     }
 
     @Override protected void onResume() {
@@ -76,6 +118,8 @@ public class MainActivity extends Activity {
             web.evaluateJavascript("window.Budi5kaSyncDismissed && window.Budi5kaSyncDismissed()", null);
         }
         AlarmScheduler.scheduleAll(this);
+        setupLaunching=false;
+        advanceFirstRunSetup();
     }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
@@ -102,6 +146,27 @@ public class MainActivity extends Activity {
                 int snooze = Math.max(1,Math.min(30,data.optInt("snoozeMin",5)));
                 ShiftPrefs.save(activity,work,off,anchor,clean,data.optBoolean("sound",true),data.optBoolean("vibrate",true),snooze);
             } catch (Exception e) { android.util.Log.e("Budi5ka", "Invalid alarm sync", e); }
+        }
+        @JavascriptInterface public void chooseRingtone() {
+            activity.runOnUiThread(() -> {
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("audio/*");
+                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                activity.startActivityForResult(pick,REQ_RINGTONE);
+            });
+        }
+        @JavascriptInterface public String getRingtoneName() {
+            String uri=ShiftPrefs.ringtoneUri(activity);
+            return uri==null?"Системная мелодия":Uri.parse(uri).getLastPathSegment();
+        }
+        @JavascriptInterface public void requestDndAccess() {
+            activity.runOnUiThread(() -> {
+                NotificationManager nm=(NotificationManager)activity.getSystemService(NOTIFICATION_SERVICE);
+                if(nm!=null && !nm.isNotificationPolicyAccessGranted())
+                    activity.startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                else Toast.makeText(activity,"Доступ уже разрешён",Toast.LENGTH_SHORT).show();
+            });
         }
         @JavascriptInterface public void requestExactAlarmPermission() {
             activity.runOnUiThread(() -> {
