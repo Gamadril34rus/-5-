@@ -11,7 +11,6 @@ type Data = {
   alarms: Alarm[];
   sound: boolean;
   vibrate: boolean;
-  keepAwake: boolean;
   snoozeMin: number;
   dismissed: string[];
   snooze: SnoozeSpec;
@@ -26,7 +25,7 @@ type Actions = {
   addAlarm: () => void;
   removeAlarm: (id: string) => void;
   setSnoozeMin: (n: number) => void;
-  toggle: (key: "sound" | "vibrate" | "keepAwake") => void;
+  toggle: (key: "sound" | "vibrate") => void;
   dismissKey: (key: string) => void;
   snoozeKey: (key: string, label: string) => void;
 };
@@ -68,7 +67,6 @@ function fresh(): Data {
     alarms: [{ ...DEFAULT_ALARM }],
     sound: true,
     vibrate: true,
-    keepAwake: false,
     snoozeMin: 5,
     dismissed: [],
     snooze: null,
@@ -141,7 +139,6 @@ export const useShift = create<Data & Actions>()(
         alarms: s.alarms,
         sound: s.sound,
         vibrate: s.vibrate,
-        keepAwake: s.keepAwake,
         snoozeMin: s.snoozeMin,
         dismissed: s.dismissed,
         snooze: s.snooze,
@@ -160,7 +157,6 @@ export const useShift = create<Data & Actions>()(
           alarms: alarms.length ? alarms : base.alarms,
           sound: p.sound !== false,
           vibrate: p.vibrate !== false,
-          keepAwake: Boolean(p.keepAwake),
           snoozeMin: clampInt(p.snoozeMin, 1, 30, base.snoozeMin),
           dismissed: Array.isArray(p.dismissed)
             ? p.dismissed.filter((k): k is string => typeof k === "string").slice(-40)
