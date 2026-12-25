@@ -51,7 +51,14 @@ public class RingService extends Service {
       Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
       Notification n=b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("Подъём!").setContentText(label).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true).setFullScreenIntent(full,true).setContentIntent(full).addAction(android.R.drawable.ic_media_pause,"Отключить",stopPi).addAction(android.R.drawable.ic_media_play,"Отложить",snoozePi).build();
       if(Build.VERSION.SDK_INT>=29)startForeground(7001,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);else startForeground(7001,n);
-      if(ShiftPrefs.sound(this)){try{Uri uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}}
+      if(ShiftPrefs.sound(this)){try{Uri uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);String selected=ShiftPrefs.ringtoneUri(this);
+        if(selected!=null){try{uri=Uri.parse(selected);getContentResolver().openAssetFileDescriptor(uri,"r").close();}catch(Exception unavailable){uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);}}
+        ringtone=RingtoneManager.getRingtone(this,uri);
+        if(ringtone!=null){
+          if(Build.VERSION.SDK_INT>=21)ringtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+          if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);
+          ringtone.play();
+        }}catch(Exception ignored){}}
       if(ShiftPrefs.vibrate(this)){try{vibrator=(Vibrator)getSystemService(VIBRATOR_SERVICE);if(vibrator!=null){if(Build.VERSION.SDK_INT>=26)vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION,0));else vibrator.vibrate(VIBRATION,0);}}catch(Exception ignored){}}
       return START_STICKY;
     }
