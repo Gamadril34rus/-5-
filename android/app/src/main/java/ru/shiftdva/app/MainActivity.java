@@ -156,8 +156,9 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String getRingtoneName() {
             String uri=ShiftPrefs.ringtoneUri(activity);
-            return uri==null?"Системная мелодия":Uri.parse(uri).getLastPathSegment();
+            if(uri==null)return "Системная мелодия"; try { android.media.Ringtone tone=android.media.RingtoneManager.getRingtone(activity,Uri.parse(uri)); return tone==null?"Выбранный аудиофайл":tone.getTitle(activity); } catch(Exception e){return "Выбранный аудиофайл";}
         }
+        @JavascriptInterface public boolean hasDndAccess() { NotificationManager nm=(NotificationManager)activity.getSystemService(NOTIFICATION_SERVICE); return nm!=null && nm.isNotificationPolicyAccessGranted(); }
         @JavascriptInterface public void requestDndAccess() {
             activity.runOnUiThread(() -> {
                 NotificationManager nm=(NotificationManager)activity.getSystemService(NOTIFICATION_SERVICE);
