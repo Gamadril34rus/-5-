@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - name: Extract full project
         run: |
           test -f Budi5ka-Full-Project-1.2.1.zip
@@ -23,11 +26,10 @@ jobs:
           unzip -q Budi5ka-Full-Project-1.2.1.zip -d /tmp/budi
           ROOT="$(find /tmp/budi -path '*/source-web/package.json' -print -quit | sed 's#/source-web/package.json##')"
           test -n "$ROOT"
-          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
           rsync -a --delete "$ROOT/" ./
       - name: Install web dependencies
         working-directory: source-web
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
       - name: Run Android-focused tests
         working-directory: source-web
         run: npm run test:android
@@ -35,9 +37,7 @@ jobs:
         working-directory: source-web
         run: npm run build:android
       - name: Build APK
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon clean assembleDebug
+        run: gradle --no-daemon -p android clean assembleDebug
       - name: Verify APK
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
@@ -46,6 +46,6 @@ jobs:
           unzip -l "$APK" | grep -q 'assets/public/index.html'
       - uses: actions/upload-artifact@v4
         with:
-          name: Budi5ka-debug-apk
+          name: Budi5ka-full-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
