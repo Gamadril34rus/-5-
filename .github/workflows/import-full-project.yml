@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - '**'
+      - 'Budi5ka-Full-Project-1.2.1.zip'
 jobs:
   import-and-build:
     runs-on: ubuntu-latest
@@ -19,26 +19,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Extract full project
-        run: |
-          test -f Budi5ka-Full-Project-1.2.1.zip
-          mkdir -p /tmp/budi
-          unzip -q Budi5ka-Full-Project-1.2.1.zip -d /tmp/budi
-          ROOT="$(find /tmp/budi -path '*/source-web/package.json' -print -quit | sed 's#/source-web/package.json##')"
-          test -n "$ROOT"
-          rsync -a --delete "$ROOT/" ./
-      - name: Fix Java lambda capture
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/java/ru/shiftdva/app/AlarmActivity.java")
-          s = p.read_text(encoding="utf-8")
-          old = 'String label=getIntent().getStringExtra("label");if(label==null)label="Пора на смену";String alarmKey=getIntent().getStringExtra("key");'
-          new = 'String incomingLabel=getIntent().getStringExtra("label");final String label=incomingLabel==null?"Пора на смену":incomingLabel;String alarmKey=getIntent().getStringExtra("key");'
-          if old not in s:
-              raise SystemExit("Expected AlarmActivity label declaration was not found")
-          p.write_text(s.replace(old, new, 1), encoding="utf-8")
-          PY
       - name: Install web dependencies
         working-directory: source-web
         run: npm install --no-audit --no-fund
