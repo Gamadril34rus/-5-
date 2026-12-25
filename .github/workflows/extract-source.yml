@@ -1,0 +1,27 @@
+name: Expand Budi5ka source for maintenance
+on:
+  push:
+    paths:
+      - '.github/workflows/extract-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  expand:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract project source
+        run: |
+          mkdir -p /tmp/budi
+          unzip -q Budi5ka-Full-Project-1.2.1.zip -d /tmp/budi
+          ROOT="$(find /tmp/budi -path '*/source-web/package.json' -print -quit | sed 's#/source-web/package.json##')"
+          test -n "$ROOT"
+          rsync -a --delete --exclude='.git' "$ROOT/" ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Expose full Budi5ka source for maintenance" || exit 0
+          git push
