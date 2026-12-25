@@ -123,7 +123,7 @@ export function ShiftApp() {
   const [testing, setTesting] = useState(false);
   const [night, setNight] = useState(false);
   const [perm, setPerm] = useState<NotificationPermission | "unknown" | "unsupported">("unknown");
-  const [wakeNote, setWakeNote] = useState<string | null>(null);
+  const [ringtoneName, setRingtoneName] = useState("Системная мелодия");
   const notified = useRef<string | null>(null);
 
   const anchorISO = useShift((s) => s.anchorISO);
@@ -132,7 +132,6 @@ export function ShiftApp() {
   const alarms = useShift((s) => s.alarms);
   const sound = useShift((s) => s.sound);
   const vibrate = useShift((s) => s.vibrate);
-  const keepAwake = useShift((s) => s.keepAwake);
   const snoozeMin = useShift((s) => s.snoozeMin);
   const dismissed = useShift((s) => s.dismissed);
   const snooze = useShift((s) => s.snooze);
@@ -166,46 +165,14 @@ export function ShiftApp() {
   useEffect(() => {
     if (typeof Notification === "undefined") setPerm("unsupported");
     else setPerm(Notification.permission);
+    const native = (window as Window & { Budi5ka?: { getPlatform?: () => string; getRingtoneName?: () => string } }).Budi5ka;
+    if (native?.getPlatform?.() === "android") setRingtoneName(native.getRingtoneName?.() || "Системная мелодия");
+    const update = () => setRingtoneName(native?.getRingtoneName?.() || "Системная мелодия");
+    window.addEventListener("budi5ka-ringtone-selected", update);
+    return () => window.removeEventListener("budi5ka-ringtone-selected", update);
   }, []);
 
-  useEffect(() => {
-    if (!keepAwake || typeof navigator === "undefined" || !("wakeLock" in navigator)) {
-      if (keepAwake && typeof navigator !== "undefined" && !("wakeLock" in navigator)) {
-        setWakeNote("Этот браузер не умеет держать экран. Не гасите его вручную.");
-      }
-      return;
-    }
-    let dead = false;
-    let lock: { release: () => Promise<void> } | null = null;
-    const request = () => {
-      if (dead || document.visibilityState !== "visible") return;
-      void navigator.wakeLock
-        .request("screen")
-        .then((sentinel) => {
-          if (dead) {
-            void sentinel.release();
-            return;
-          }
-          lock = sentinel;
-          setWakeNote(null);
-        })
-        .catch(() => {
-          if (!dead) setWakeNote("Коснитесь экрана ещё раз — тогда он не погаснет.");
-        });
-    };
-    request();
-    const onVis = () => {
-      if (document.visibilityState === "visible") request();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("pointerdown", request);
-    return () => {
-      dead = true;
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("pointerdown", request);
-      void lock?.release();
-    };
-  }, [keepAwake]);
+
 
   const due = findDue(now, anchorISO, workDays, offDays, alarms, dismissed, snooze);
   const active = due ?? (testing ? { key: "test", label: "Проверка звонка", at: now } : null);
@@ -582,12 +549,6 @@ export function ShiftApp() {
             }}
           />
           <SwitchRow label="Вибрация" hint="Если телефон её разрешает" on={vibrate} onToggle={() => toggle("vibrate")} />
-          <SwitchRow
-            label="Не гасить экран"
-            hint={wakeNote ?? "Иначе сайт не сможет разбудить закрытый телефон"}
-            on={keepAwake}
-            onToggle={() => toggle("keepAwake")}
-          />
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <span className="text-base font-semibold">Отложить на</span>
             <div className="grid grid-cols-3 gap-1" role="group" aria-label="Минуты отложения">
@@ -606,51 +567,19 @@ export function ShiftApp() {
               ))}
             </div>
           </div>
-          {(window as Window & { Budi5ka?: { getPlatform?: () => string; openAlarmSettings?: () => void; requestExactAlarmPermission?: () => void; requestFullScreenIntentPermission?: () => void } }).Budi5ka?.getPlatform?.() === "android" ? (
+          {(window as Window & { Budi5ka?: { getPlatform?: () => string; chooseRingtone?: () => void; requestDndAccess?: () => void } }).Budi5ka?.getPlatform?.() === "android" ? (
             <>
-              <button
-                type="button"
-                onClick={() => (window as Window & { Budi5ka?: { requestExactAlarmPermission?: () => void } }).Budi5ka?.requestExactAlarmPermission?.()}
-                className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 text-left text-base font-semibold touch-manipulation"
-              >
-                <Bell className="size-5 text-brass" />
-                Разрешить точные будильники Android
+              <button type="button" onClick={() => (window as Window & { Budi5ka?: { chooseRingtone?: () => void } }).Budi5ka?.chooseRingtone?.()} className="flex min-h-14 w-full items-center justify-between gap-3 border-b border-line px-4 text-left touch-manipulation">
+                <span><span className="block text-base font-semibold">Мелодия будильника</span><span className="block text-sm text-muted">{ringtoneName} · выбрать аудиофайл</span></span>
+                <Bell className="size-5 shrink-0 text-brass" />
               </button>
-              <button
-                type="button"
-                onClick={() => (window as Window & { Budi5ka?: { requestFullScreenIntentPermission?: () => void } }).Budi5ka?.requestFullScreenIntentPermission?.()}
-                className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 text-left text-base font-semibold touch-manipulation"
-              >
-                <Bell className="size-5 text-brass" />
-                Разрешить экран будильника поверх блокировки
-              </button>
-              <button
-                type="button"
-                onClick={() => (window as Window & { Budi5ka?: { openAlarmSettings?: () => void } }).Budi5ka?.openAlarmSettings?.()}
-                className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-base font-semibold touch-manipulation"
-              >
-                <Bell className="size-5 text-brass" />
-                Настройки уведомлений и батареи Android
+              <button type="button" onClick={() => (window as Window & { Budi5ka?: { requestDndAccess?: () => void } }).Budi5ka?.requestDndAccess?.()} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm text-muted touch-manipulation">
+                Разрешение на звук в режиме «Не беспокоить»
               </button>
             </>
           ) : perm === "default" || perm === "unknown" ? (
-            <button
-              type="button"
-              onClick={() => void askNotify().then(setPerm)}
-              className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-base font-semibold touch-manipulation"
-            >
-              <Bell className="size-5 text-brass" />
-              Разрешить уведомления
-            </button>
-          ) : (
-            <p className="px-4 py-4 text-sm text-muted">
-              {perm === "granted"
-                ? "Уведомления разрешены. Они придут вместе со звонком, если экран уже погас."
-                : perm === "denied"
-                  ? "Уведомления запрещены в настройках браузера."
-                  : "Этот браузер не показывает уведомления."}
-            </p>
-          )}
+            <button type="button" onClick={() => void askNotify().then(setPerm)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-base font-semibold touch-manipulation"><Bell className="size-5 text-brass" />Разрешить уведомления</button>
+          ) : null}
         </section>
 
         <div className="flex flex-col gap-3 sm:flex-row md:col-span-2">
@@ -677,7 +606,7 @@ export function ShiftApp() {
 
         <p className="text-sm leading-relaxed text-muted md:col-span-2">
           {(window as Window & { Budi5ka?: { getPlatform?: () => string } }).Budi5ka?.getPlatform?.() === "android"
-            ? "Будильники выполняются системной службой Android и продолжают работать после обычного смахивания приложения из списка последних. Для звонка поверх блокировки разрешите точные будильники, уведомления и полноэкранный экран будильника. Принудительная остановка приложения в настройках Android блокирует его будильники до следующего ручного запуска."
+            ? "Будильники работают через системную службу Android. Если звук блокируется режимом «Не беспокоить», разрешите приложению доступ к управлению этим режимом. Принудительная остановка приложения в настройках Android блокирует будильники до следующего ручного запуска."
             : "На Android откройте меню браузера и выберите «На главный экран» — получится отдельное приложение. В браузере сигнал зависит от того, разрешено ли ему работать в фоне: сайт не может гарантированно разбудить телефон после выгрузки из памяти."}
         </p>
       </main>
